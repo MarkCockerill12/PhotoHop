@@ -52,9 +52,13 @@ pub fn menu_bar(app: &mut App, ui: &mut egui::Ui) {
                 ] {
                     if ui.button(label).clicked() {
                         app.new_project(w, h, fps, 10.0);
+                        app.canvas_chosen = true;
                     }
                 }
             });
+            if ui.button("Canvas size…").on_hover_text("Change the picture size or turn it landscape / vertical").clicked() {
+                app.selected = None;
+            }
             if ui.button("Open…  (Ctrl+O)").clicked() {
                 open_dialog(app);
             }

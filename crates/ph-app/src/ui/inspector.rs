@@ -290,11 +290,59 @@ fn canvas_settings(app: &mut App, ui: &mut egui::Ui) {
                 | ui.add(egui::DragValue::new(&mut h).range(1..=16384).suffix(" h"))
         });
         if r.inner.changed() {
+            app.canvas_chosen = true;
             let d = app.gesture("Canvas size");
             d.canvas.width = w;
             d.canvas.height = h;
         }
         track(app, &r.inner);
+        ui.end_row();
+        ui.label("");
+        let mut pick: Option<(u32, u32)> = None;
+        ui.vertical(|ui| {
+            ui.horizontal(|ui| {
+                let long = c.width.max(c.height);
+                let short = c.width.min(c.height);
+                if ui.selectable_label(c.width > c.height, "Landscape").on_hover_text("Wide picture (e.g. 1920×1080)").clicked() {
+                    pick = Some((long, short));
+                }
+                if ui.selectable_label(c.height > c.width, "Vertical").on_hover_text("Tall picture for phones (e.g. 1080×1920)").clicked() {
+                    pick = Some((short, long));
+                }
+                if ui.button("1080p").on_hover_text("1920×1080, keeps the current orientation").clicked() {
+                    pick = Some(if c.height > c.width { (1080, 1920) } else { (1920, 1080) });
+                }
+                if ui.button("4K").on_hover_text("3840×2160, keeps the current orientation").clicked() {
+                    pick = Some(if c.height > c.width { (2160, 3840) } else { (3840, 2160) });
+                }
+            });
+            if let Some(m) = app.doc.layers.first().and_then(|l| match l.content {
+                ph_core::doc::LayerContent::Media { media, .. } => app.doc.media(media).map(|m| (m.width, m.height)),
+                _ => None,
+            }) && ui.button("Match bottom layer").on_hover_text(format!("{}×{}: the size of the bottom photo / video", m.0, m.1)).clicked()
+            {
+                pick = Some(m);
+            }
+        });
+        if let Some((w, h)) = pick
+            && (w, h) != (c.width, c.height)
+        {
+            app.canvas_chosen = true;
+            app.edit("Canvas size", |d| {
+                // Keep every layer where it was relative to the canvas centre.
+                let (dx, dy) = ((w as f32 - d.canvas.width as f32) * 0.5, (h as f32 - d.canvas.height as f32) * 0.5);
+                d.canvas.width = w;
+                d.canvas.height = h;
+                for l in &mut d.layers {
+                    let p = &mut l.transform.position;
+                    for v in std::iter::once(&mut p.base).chain(p.keys.iter_mut().map(|k| &mut k.value)) {
+                        v[0] += dx;
+                        v[1] += dy;
+                    }
+                }
+            });
+            app.viewer.fit_pending = true;
+        }
         ui.end_row();
         ui.label("Frame rate");
         let mut fps = c.fps;

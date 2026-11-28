@@ -17,7 +17,7 @@ Everything in a PhotoHop project is a layer. Layers stack from bottom to top: th
 - **New paint layer** and **New colour layer**: the brush and square buttons at the top of the Layers panel, or the **Layer** menu.
 - **Duplicate (Ctrl+D)** copies the selected layer, including its cut-out and settings.
 
-The first picture you import into an empty project sets the canvas size; the first video also sets the frame rate and length.
+The first picture you import into a fresh project sets the canvas size; the first video also sets the frame rate and length. If you picked a size under **File > New project** (or changed it in the Canvas panel), that size is kept and the first import is scaled to fill it. To change the size later, use **File > Canvas size…**: it shows the Canvas panel with **Landscape**, **Vertical**, **1080p**, **4K** and **Match bottom layer** buttons.
 
 ## The Layers panel
 

@@ -53,7 +53,7 @@ pub fn draw(app: &mut App, ui: &mut egui::Ui, rs: &egui_wgpu::RenderState) {
     egui::Panel::bottom("timeline").resizable(true).default_size(190.0).min_size(110.0).show(ui, |ui| {
         timeline::timeline(app, ui);
     });
-    egui::Panel::left("layers").resizable(true).default_size(250.0).show(ui, |ui| {
+    egui::Panel::left("layers").resizable(true).default_size(250.0).min_size(180.0).show(ui, |ui| {
         layers::layers_panel(app, ui);
     });
     egui::Panel::right("inspector").resizable(true).default_size(290.0).show(ui, |ui| {

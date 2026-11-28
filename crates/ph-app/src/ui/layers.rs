@@ -11,7 +11,7 @@ fn icon_btn(ui: &mut egui::Ui, icon: MaterialIcon, tip: &str) -> egui::Response 
 
 pub fn layers_panel(app: &mut App, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
-        ui.heading("Layers");
+        // Buttons first, then the heading in whatever room is left, so the panel can be narrow.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if icon_btn(ui, ICON_DELETE, "Delete layer").clicked() {
                 app.delete_selected();
@@ -28,6 +28,9 @@ pub fn layers_panel(app: &mut App, ui: &mut egui::Ui) {
             if icon_btn(ui, ICON_ADD_PHOTO_ALTERNATE, "Import photo / video").clicked() {
                 crate::ui::menu::import_dialog(app);
             }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.add(egui::Label::new(egui::RichText::new("Layers").heading()).truncate());
+            });
         });
     });
     ui.separator();
@@ -53,31 +56,7 @@ pub fn layers_panel(app: &mut App, ui: &mut egui::Ui) {
             };
             let selected = app.selected == Some(id);
             ui.horizontal(|ui| {
-                if icon_btn(ui, if visible { ICON_VISIBILITY } else { ICON_VISIBILITY_OFF }, "Show / hide").clicked() {
-                    app.edit("Toggle visibility", |d| {
-                        if let Some(l) = d.layer_mut(id) {
-                            l.visible = !l.visible;
-                        }
-                    });
-                }
-                if icon_btn(ui, if locked { ICON_LOCK } else { ICON_LOCK_OPEN }, "Lock").clicked() {
-                    app.edit("Toggle lock", |d| {
-                        if let Some(l) = d.layer_mut(id) {
-                            l.locked = !l.locked;
-                        }
-                    });
-                }
-                ui.label(kind.rich_text().size(14.0));
-                let label = egui::RichText::new(name);
-                let label = if media_err.is_some() { label.color(egui::Color32::LIGHT_RED) } else { label };
-                let r = ui.selectable_label(selected, label);
-                let r = match &media_err {
-                    Some(e) => r.on_hover_text(e),
-                    None => r,
-                };
-                if r.clicked() {
-                    app.selected = Some(id);
-                }
+                // Arrows first (right-aligned) so a long name gets truncated instead of covering them.
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if icon_btn(ui, ICON_ARROW_DOWNWARD, "Move down").clicked() {
                         app.move_layer(id, -1);
@@ -85,6 +64,33 @@ pub fn layers_panel(app: &mut App, ui: &mut egui::Ui) {
                     if icon_btn(ui, ICON_ARROW_UPWARD, "Move up").clicked() {
                         app.move_layer(id, 1);
                     }
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        if icon_btn(ui, if visible { ICON_VISIBILITY } else { ICON_VISIBILITY_OFF }, "Show / hide").clicked() {
+                            app.edit("Toggle visibility", |d| {
+                                if let Some(l) = d.layer_mut(id) {
+                                    l.visible = !l.visible;
+                                }
+                            });
+                        }
+                        if icon_btn(ui, if locked { ICON_LOCK } else { ICON_LOCK_OPEN }, "Lock").clicked() {
+                            app.edit("Toggle lock", |d| {
+                                if let Some(l) = d.layer_mut(id) {
+                                    l.locked = !l.locked;
+                                }
+                            });
+                        }
+                        ui.label(kind.rich_text().size(14.0));
+                        let label = egui::RichText::new(name.as_str());
+                        let label = if media_err.is_some() { label.color(egui::Color32::LIGHT_RED) } else { label };
+                        let r = ui.add(egui::Button::selectable(selected, label).truncate());
+                        let r = match &media_err {
+                            Some(e) => r.on_hover_text(e),
+                            None => r.on_hover_text(name.as_str()),
+                        };
+                        if r.clicked() {
+                            app.selected = Some(id);
+                        }
+                    });
                 });
             });
         }

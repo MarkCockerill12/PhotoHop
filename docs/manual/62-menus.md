@@ -5,6 +5,7 @@
 | Item | Does |
 |---|---|
 | New project | empty project: 1920×1080, 1080×1920, 4K or 4K vertical |
+| Canvas size… | shows the Canvas panel: size, landscape / vertical, frame rate, length |
 | Open… (Ctrl+O) | open a `.phop` project |
 | Save (Ctrl+S) / Save as… | save the project |
 | Import photo / video… (Ctrl+I) | add pictures or clips as layers |

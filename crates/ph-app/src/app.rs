@@ -61,6 +61,9 @@ pub struct App {
     pub doc: Project,
     pub history: History,
     pub project_path: Option<PathBuf>,
+    /// The user picked the canvas size (New project preset or Canvas panel): the first import
+    /// must fit into it instead of resizing it.
+    pub canvas_chosen: bool,
     pub selected: Option<LayerId>,
     pub tool: Tool,
     pub time: f64,
@@ -136,6 +139,7 @@ impl App {
             doc: Project::new("Untitled", 1920, 1080, 24.0, 10.0),
             history: History::new(200),
             project_path: None,
+            canvas_chosen: false,
             selected: None,
             tool: Tool::Move,
             time: 0.0,
@@ -246,6 +250,7 @@ impl App {
         self.doc = Project::new("Untitled", w, h, fps, duration);
         self.history = History::new(200);
         self.project_path = None;
+        self.canvas_chosen = false;
         self.selected = None;
         self.paint.clear();
         self.masks.clear();
@@ -393,6 +398,7 @@ impl App {
 
     pub fn import(&mut self, path: &Path) -> Result<()> {
         let first = self.doc.layers.is_empty();
+        let keep_canvas = first && self.canvas_chosen;
         let media = Self::media_ref(path)?;
         let name = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "Layer".into());
         let mid = media.id;
@@ -402,9 +408,11 @@ impl App {
         };
         let (mw, mh) = (media.width, media.height);
         self.edit("Import", |doc| {
-            if first {
+            if first && !keep_canvas {
                 doc.canvas.width = mw;
                 doc.canvas.height = mh;
+            }
+            if first {
                 doc.name = name.clone();
             }
             if let Some((duration, fps)) = video
@@ -416,7 +424,12 @@ impl App {
                 }
             }
             doc.media.push(media);
-            let layer = Layer::new(name, LayerContent::Media { media: mid, trim_in: 0.0 }, &doc.canvas);
+            let mut layer = Layer::new(name, LayerContent::Media { media: mid, trim_in: 0.0 }, &doc.canvas);
+            if keep_canvas {
+                // Fill the chosen canvas (cover), like a background would.
+                let s = (doc.canvas.width as f32 / mw.max(1) as f32).max(doc.canvas.height as f32 / mh.max(1) as f32);
+                layer.transform.scale = ph_core::Animated::new([s, s]);
+            }
             doc.layers.push(layer);
         });
         self.selected = self.doc.layers.last().map(|l| l.id);
